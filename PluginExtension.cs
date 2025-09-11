@@ -1,0 +1,23 @@
+﻿using Autodesk.AutoCAD.Runtime;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace ExamplePlugin
+{
+    public class PluginExtension : IExtensionApplication
+    {
+        public void Initialize()
+        {
+            // Show the palette on plugin load
+            ExamplePlugin.PaletteManager.EnsurePaletteVisible();
+        }
+
+        public void Terminate()
+        {
+            // Add your termination code here
+        }
+    }
+}
