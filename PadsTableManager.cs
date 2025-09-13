@@ -106,70 +106,14 @@ namespace ExamplePlugin
             {
                 // Remove highlight from previous
                 RemoveHighlight();
-
-                var doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
-                var db = doc?.Database;
-                var ed = doc?.Editor;
-                if (db == null || ed == null)
-                {
-                    ed?.WriteMessage("\n[HighlightRectangle] Database or Editor is null.");
-                    return;
-                }
-                ed.WriteMessage($"\n[HighlightRectangle] Attempting to highlight ObjectId: {objectId}");
-                using (doc.LockDocument())
-                {
-                    using (var tr = db.TransactionManager.StartTransaction())
-                    {
-                        var ent = tr.GetObject(objectId, Autodesk.AutoCAD.DatabaseServices.OpenMode.ForWrite) as Autodesk.AutoCAD.DatabaseServices.Entity;
-                        if (ent != null)
-                        {
-                            ed.WriteMessage($"\n[HighlightRectangle] Found entity. Current ColorIndex: {ent.ColorIndex}");
-                            _lastOriginalColor = (short?)ent.ColorIndex;
-                            ent.ColorIndex = 2; // Yellow
-                            _lastHighlighted = objectId;
-                            ed.WriteMessage("\n[HighlightRectangle] Color set to yellow (2).");
-                        }
-                        else
-                        {
-                            ed.WriteMessage("\n[HighlightRectangle] Entity not found for ObjectId.");
-                        }
-                        tr.Commit();
-                    }
-                }
-                Autodesk.AutoCAD.ApplicationServices.Application.UpdateScreen();
+                // Use PadsHighlighter to highlight and store original color
+                _lastOriginalColor = ExamplePlugin.PadsHighlighter.Highlight(objectId);
+                _lastHighlighted = objectId;
             }
 
             private void RemoveHighlight()
             {
-                var doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
-                var ed = doc?.Editor;
-                if (_lastHighlighted.HasValue && _lastOriginalColor.HasValue)
-                {
-                    var db = doc?.Database;
-                    if (db == null)
-                    {
-                        ed?.WriteMessage("\n[RemoveHighlight] Database is null.");
-                        return;
-                    }
-                    using (doc.LockDocument())
-                    {
-                        using (var tr = db.TransactionManager.StartTransaction())
-                        {
-                            var ent = tr.GetObject(_lastHighlighted.Value, Autodesk.AutoCAD.DatabaseServices.OpenMode.ForWrite) as Autodesk.AutoCAD.DatabaseServices.Entity;
-                            if (ent != null)
-                            {
-                                ed?.WriteMessage($"\n[RemoveHighlight] Restoring ColorIndex to {_lastOriginalColor.Value} for ObjectId: {_lastHighlighted.Value}");
-                                ent.ColorIndex = _lastOriginalColor.Value;
-                            }
-                            else
-                            {
-                                ed?.WriteMessage("\n[RemoveHighlight] Entity not found for ObjectId.");
-                            }
-                            tr.Commit();
-                        }
-                    }
-                    Autodesk.AutoCAD.ApplicationServices.Application.UpdateScreen();
-                }
+                ExamplePlugin.PadsHighlighter.RemoveHighlight(_lastHighlighted, _lastOriginalColor);
                 _lastHighlighted = null;
                 _lastOriginalColor = null;
             }
