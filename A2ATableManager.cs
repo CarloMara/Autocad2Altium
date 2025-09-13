@@ -64,7 +64,7 @@ namespace Autocad2Altium
                 Controls.Add(_table);
                 Controls.Add(exportButton);
 
-                _table.SelectionChanged += _table_SelectionChanged;
+                _table.CellClick += _table_CellClick;
             }
 
             private void ExportButton_Click(object sender, System.EventArgs e)
@@ -89,14 +89,15 @@ namespace Autocad2Altium
             }
 
             // Highlight the rectangle in AutoCAD when a row is selected
-            private void _table_SelectionChanged(object sender, System.EventArgs e)
+            private void _table_CellClick(object sender, DataGridViewCellEventArgs e)
             {
-                if (_table.SelectedRows.Count == 0)
+                if (e.RowIndex < 0) // Exclude header clicks
                 {
                     RemoveHighlight();
                     return;
                 }
-                var row = _table.SelectedRows[0];
+
+                var row = _table.Rows[e.RowIndex];
                 if (row.Tag is Autodesk.AutoCAD.DatabaseServices.ObjectId objectId)
                 {
                     HighlightRectangle(objectId);
@@ -114,6 +115,7 @@ namespace Autocad2Altium
 
             private void RemoveHighlight()
             {
+                if (_lastHighlighted is null) return;
                 Autocad2Altium.A2AHighlighter.RemoveHighlight(_lastHighlighted, _lastOriginalColor);
                 _lastHighlighted = null;
                 _lastOriginalColor = null;
