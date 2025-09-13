@@ -1,14 +1,14 @@
 using Autodesk.AutoCAD.DatabaseServices;
-using Autodesk.AutoCAD.ApplicationServices;
+using AutodeskAutoCADApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
-namespace ExamplePlugin
+namespace Autocad2Altium
 {
-    public static class PadsHighlighter
+    public static class A2AHighlighter
     {
         // Highlights an entity by ObjectId, returns the original color index if successful
         public static short? Highlight(ObjectId objectId, short highlightColorIndex = 2)
         {
-            var doc = Application.DocumentManager.MdiActiveDocument;
+            var doc = AutodeskAutoCADApp.DocumentManager.MdiActiveDocument;
             var db = doc?.Database;
             var ed = doc?.Editor;
             if (db == null || ed == null)
@@ -37,7 +37,7 @@ namespace ExamplePlugin
                     tr.Commit();
                 }
             }
-            Application.UpdateScreen();
+            AutodeskAutoCADApp.UpdateScreen();
             return originalColor;
         }
 
@@ -45,7 +45,7 @@ namespace ExamplePlugin
         public static void RemoveHighlight(ObjectId? objectId, short? originalColor)
         {
             if (!objectId.HasValue || !originalColor.HasValue) return;
-            var doc = Application.DocumentManager.MdiActiveDocument;
+            var doc = AutodeskAutoCADApp.DocumentManager.MdiActiveDocument;
             var ed = doc?.Editor;
             var db = doc?.Database;
             if (db == null)
@@ -70,7 +70,7 @@ namespace ExamplePlugin
                     tr.Commit();
                 }
             }
-            Application.UpdateScreen();
+            AutodeskAutoCADApp.UpdateScreen();
         }
     }
 }

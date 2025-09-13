@@ -8,9 +8,9 @@ using System.Globalization;
 using System.IO;
 using System.Windows.Forms;
 
-namespace ExamplePlugin
+namespace Autocad2Altium
 {
-    public static class PadsAltiumExporter
+    public static class A2AAltiumExporter
     {
         public static void ExportTableToPcbLib(DataGridView table, IWin32Window parentWindow)
         {

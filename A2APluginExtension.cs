@@ -5,13 +5,13 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace ExamplePlugin
+namespace Autocad2Altium
 {
-    public class PadsPluginExtension : IExtensionApplication
+    public class A2APluginExtension : IExtensionApplication
     {
         public void Initialize()
         {
-            PadsTableManager.EnsurePaletteVisible();
+            A2ATableManager.EnsurePaletteVisible();
         }
 
         public void Terminate()

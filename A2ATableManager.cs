@@ -1,9 +1,9 @@
 using Autodesk.AutoCAD.Windows;
 using System.Windows.Forms;
 
-namespace ExamplePlugin
+namespace Autocad2Altium
 {
-    public static class PadsTableManager
+    public static class A2ATableManager
     {
         private static PaletteSet _paletteSet;
         private static PadsTableControl _userControl;
@@ -13,7 +13,8 @@ namespace ExamplePlugin
             {
                 _paletteSet = new PaletteSet("Pads Table");
                 _paletteSet.Size = new System.Drawing.Size(300, 400);
-                _paletteSet.Dock = DockingStyles.DockRight;
+                _paletteSet.DockEnabled = Autodesk.AutoCAD.Windows.DockSides.Right;
+                _paletteSet.Dock = Autodesk.AutoCAD.Windows.DockSides.Right;
                 _userControl = new PadsTableControl();
                 _paletteSet.Add("Pads", _userControl);
             }
@@ -68,7 +69,7 @@ namespace ExamplePlugin
 
             private void ExportButton_Click(object sender, System.EventArgs e)
             {
-                PadsAltiumExporter.ExportTableToPcbLib(_table, this);
+                A2AAltiumExporter.ExportTableToPcbLib(_table, this);
             }
 
             // Add a rectangle row and store ObjectId in the row's Tag
@@ -107,13 +108,13 @@ namespace ExamplePlugin
                 // Remove highlight from previous
                 RemoveHighlight();
                 // Use PadsHighlighter to highlight and store original color
-                _lastOriginalColor = ExamplePlugin.PadsHighlighter.Highlight(objectId);
+                _lastOriginalColor = Autocad2Altium.A2AHighlighter.Highlight(objectId);
                 _lastHighlighted = objectId;
             }
 
             private void RemoveHighlight()
             {
-                ExamplePlugin.PadsHighlighter.RemoveHighlight(_lastHighlighted, _lastOriginalColor);
+                Autocad2Altium.A2AHighlighter.RemoveHighlight(_lastHighlighted, _lastOriginalColor);
                 _lastHighlighted = null;
                 _lastOriginalColor = null;
             }

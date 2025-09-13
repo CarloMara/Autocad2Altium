@@ -8,14 +8,14 @@ using Autodesk.AutoCAD.Windows;
 using System.Windows.Forms;
 
 
-[assembly: CommandClass(typeof(ExamplePlugin.MyCommands))]
-[assembly: ExtensionApplication(typeof(ExamplePlugin.PadsPluginExtension))]
+[assembly: CommandClass(typeof(Autocad2Altium.A2ACommands))]
+[assembly: ExtensionApplication(typeof(Autocad2Altium.A2APluginExtension))]
 
-namespace ExamplePlugin
+namespace Autocad2Altium
 {
 
 
-    public class MyCommands
+    public class A2ACommands
     {
         [CommandMethod("Pads", "AddPads", CommandFlags.Modal)]
         public void AddPads()
@@ -61,17 +61,17 @@ namespace ExamplePlugin
                                 (min.Z + max.Z) / 2);
                             double width = Math.Abs(max.X - min.X);
                             double height = Math.Abs(max.Y - min.Y);
-                            PadsTableManager.AddRectangleToTable(center.X, center.Y, width, height, selObj.ObjectId);
+                            A2ATableManager.AddRectangleToTable(center.X, center.Y, width, height, selObj.ObjectId);
                         }
                     }
                 }
             }
         }
 
-        [CommandMethod("Pads", "ShowA2A", CommandFlags.Modal)]
-        public void ShowA2A()
+    [CommandMethod("A2A", "ShowA2A", CommandFlags.Modal)]
+    public void ShowA2A()
         {
-            PadsTableManager.EnsurePaletteVisible();
+            A2ATableManager.EnsurePaletteVisible();
         }
     }
 }
