@@ -133,5 +133,7 @@ $RECYCLE.BIN/
 _NCrunch*
 
 
-bin/
-obj/
+**/bin/
+**/obj/
+
+.vscode/
