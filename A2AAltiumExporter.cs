@@ -6,12 +6,14 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Runtime.Versioning;
 using System.Windows.Forms;
 
 namespace Autocad2Altium
 {
     public static class A2AAltiumExporter
     {
+        [SupportedOSPlatform("windows")]
         public static void ExportTableToPcbLib(DataGridView table, IWin32Window parentWindow)
         {
             if (table.Rows.Count == 0)

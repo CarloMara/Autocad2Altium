@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.Runtime;
 using AcadApp = Autodesk.AutoCAD.ApplicationServices.Application;
 
 using Autodesk.AutoCAD.Windows;
+using System.Runtime.Versioning;
 using System.Windows.Forms;
 
 
@@ -18,6 +19,7 @@ namespace Autocad2Altium
     public class A2ACommands
     {
         [CommandMethod("Pads", "AddPads", CommandFlags.Modal)]
+        [SupportedOSPlatform("windows")]
         public void AddPads()
         {
             Document doc = AcadApp.DocumentManager.MdiActiveDocument;
@@ -33,7 +35,7 @@ namespace Autocad2Altium
                 foreach (SelectedObject selObj in res.Value)
                 {
                     if (selObj == null) continue;
-                    Entity ent = tr.GetObject(selObj.ObjectId, OpenMode.ForRead) as Entity;
+                    Entity? ent = tr.GetObject(selObj.ObjectId, OpenMode.ForRead) as Entity;
                     if (ent is Polyline pline && pline.Closed && pline.NumberOfVertices == 4)
                     {
                         bool isRectangle = true;
@@ -68,8 +70,9 @@ namespace Autocad2Altium
             }
         }
 
-    [CommandMethod("A2A", "ShowA2A", CommandFlags.Modal)]
-    public void ShowA2A()
+        [CommandMethod("A2A", "ShowA2A", CommandFlags.Modal)]
+        [SupportedOSPlatform("windows")]
+        public void ShowA2A()
         {
             A2ATableManager.EnsurePaletteVisible();
         }

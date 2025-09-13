@@ -1,5 +1,6 @@
 ﻿using Autodesk.AutoCAD.Runtime;
 using System;
+using System.Runtime.Versioning;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -9,6 +10,7 @@ namespace Autocad2Altium
 {
     public class A2APluginExtension : IExtensionApplication
     {
+        [SupportedOSPlatform("windows")]
         public void Initialize()
         {
             A2ATableManager.EnsurePaletteVisible();
