@@ -68,8 +68,8 @@ namespace ExamplePlugin
             }
         }
 
-        [CommandMethod("Pads", "ShowPadsTable", CommandFlags.Modal)]
-        public void ShowPadsTable()
+        [CommandMethod("Pads", "ShowA2A", CommandFlags.Modal)]
+        public void ShowA2A()
         {
             PadsTableManager.EnsurePaletteVisible();
         }

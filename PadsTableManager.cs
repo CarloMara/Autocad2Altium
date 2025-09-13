@@ -13,7 +13,7 @@ namespace ExamplePlugin
             {
                 _paletteSet = new PaletteSet("Pads Table");
                 _paletteSet.Size = new System.Drawing.Size(300, 400);
-                _paletteSet.Dock = DockSides.Right;
+                _paletteSet.Dock = DockingStyles.DockRight;
                 _userControl = new PadsTableControl();
                 _paletteSet.Add("Pads", _userControl);
             }
