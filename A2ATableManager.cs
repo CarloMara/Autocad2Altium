@@ -90,16 +90,8 @@ namespace Autocad2Altium
 
             private void ExportButton_Click(object? sender, System.EventArgs e)
             {
-                // Export from the currently active tab
-                if (_tabControl.SelectedTab?.Controls[0] is PadsTableControl padsControl)
-                {
-                    A2AAltiumExporter.ExportTableToPcbLib(padsControl.GetTable(), this);
-                }
-                else if (_tabControl.SelectedTab?.Controls[0] is MountingHolesTableControl mountingHolesControl)
-                {
-                    // Export functionality for mounting holes - to be implemented
-                    // A2AAltiumExporter.ExportTableToPcbLib(mountingHolesControl.GetTable(), this);
-                }
+
+                A2AAltiumExporter.ExportTableToPcbLib(_padsControl.GetTable(), _mountingHolesControl.GetTable(), this);
             }
         }
 
@@ -286,7 +278,7 @@ namespace Autocad2Altium
             // Add a mounting hole row and store ObjectId in the row's Tag
             public void AddMountingHoleRow(double centerX, double centerY, double size, Autodesk.AutoCAD.DatabaseServices.ObjectId objectId)
             {
-                int idx = _table.Rows.Add(_nameCounter.ToString(), $"({centerX:F3}, {centerY:F3})", size.ToString("F3"));
+                int idx = _table.Rows.Add("MH_" + _nameCounter.ToString(), $"({centerX:F3}, {centerY:F3})", size.ToString("F3"));
                 _table.Rows[idx].Tag = objectId;
                 _nameCounter++;
             }

@@ -70,7 +70,36 @@ namespace Autocad2Altium
             }
         }
 
-        [CommandMethod("A2A", "ShowA2A", CommandFlags.Modal)]
+        [CommandMethod("MountingHoles", "AddMountingHoles", CommandFlags.Modal)]
+        [SupportedOSPlatform("windows")]
+        public void AddMountingHoles()
+        {
+            Document doc = AcadApp.DocumentManager.MdiActiveDocument;
+            Editor ed = doc.Editor;
+            Database db = doc.Database;
+            PromptSelectionOptions opts = new PromptSelectionOptions();
+            opts.MessageForAdding = "Select circles: ";
+            PromptSelectionResult res = ed.GetSelection(opts);
+            if (res.Status != PromptStatus.OK)
+                return;
+            using (Transaction tr = db.TransactionManager.StartTransaction())
+            {
+                foreach (SelectedObject selObj in res.Value)
+                {
+                    if (selObj == null) continue;
+                    Entity? ent = tr.GetObject(selObj.ObjectId, OpenMode.ForRead) as Entity;
+                    if (ent is Circle circle)
+                    {
+                        var center = circle.Center;
+                        double radius = circle.Radius;
+                        double diameter = radius * 2; // Convert radius to diameter for size
+                        A2ATableManager.AddMountingHoleToTable(center.X, center.Y, diameter, selObj.ObjectId);
+                    }
+                }
+            }
+        }
+
+        [CommandMethod("A2A", "ShowAltiumManager", CommandFlags.Modal)]
         [SupportedOSPlatform("windows")]
         public void ShowA2A()
         {

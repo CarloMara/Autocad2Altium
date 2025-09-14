@@ -11,14 +11,15 @@ using System.Windows.Forms;
 
 namespace Autocad2Altium
 {
+
     public static class A2AAltiumExporter
     {
         [SupportedOSPlatform("windows")]
-        public static void ExportTableToPcbLib(DataGridView table, IWin32Window parentWindow)
+        public static void ExportTableToPcbLib(DataGridView padTable, DataGridView mountingHoleTable, IWin32Window parentWindow)
         {
-            if (table.Rows.Count == 0)
+            if (padTable.Rows.Count == 0 && mountingHoleTable.Rows.Count == 0)
             {
-                MessageBox.Show(parentWindow, "No rectangles to export.", "Export", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(parentWindow, "No data to export.", "Export", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -36,39 +37,16 @@ namespace Autocad2Altium
                 var pcbLib = new PcbLib();
                 var footprint = new PcbComponent { Pattern = footprintName };
 
-                foreach (DataGridViewRow row in table.Rows)
+                // Add pads from pad table
+                if (padTable.Rows.Count > 0)
                 {
-                    if (row.IsNewRow) continue;
-                    try
-                    {
-                        string name = row.Cells[0].Value?.ToString() ?? "";
-                        string centerStr = row.Cells[1].Value?.ToString() ?? "";
-                        string widthStr = row.Cells[2].Value?.ToString() ?? "";
-                        string heightStr = row.Cells[3].Value?.ToString() ?? "";
+                    AddPads(padTable, footprint, parentWindow);
+                }
 
-                        // Parse center (X, Y)
-                        var centerParts = centerStr.Trim('(', ')').Split(',');
-                        double centerX = double.Parse(centerParts[0], CultureInfo.InvariantCulture);
-                        double centerY = double.Parse(centerParts[1], CultureInfo.InvariantCulture);
-                        double width = double.Parse(widthStr, CultureInfo.InvariantCulture);
-                        double height = double.Parse(heightStr, CultureInfo.InvariantCulture);
-
-                        // Create pad
-                        var pad = new PcbPad(PcbPadTemplate.SmtTop)
-                        {
-                            Designator = name,
-                            Shape = PcbPadShape.Rectangular,
-                            Location = new CoordPoint(Utils.MMsToCoord(centerX), Utils.MMsToCoord(centerY)),
-                            Size = new CoordPoint(Utils.MMsToCoord(width), Utils.MMsToCoord(height)),
-                        };
-                        pad.HoleSize = 0; // No hole for SMD pads
-                        footprint.Add(pad);
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show(parentWindow, $"Error parsing row: {ex.Message}", "Export Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                        return;
-                    }
+                // Add mounting holes from mounting hole table
+                if (mountingHoleTable.Rows.Count > 0)
+                {
+                    AddMountingHoles(mountingHoleTable, footprint, parentWindow);
                 }
 
                 pcbLib.Add(footprint);
@@ -84,6 +62,82 @@ namespace Autocad2Altium
                 catch (Exception ex)
                 {
                     MessageBox.Show(parentWindow, $"Failed to export: {ex.Message}", "Export Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        [SupportedOSPlatform("windows")]
+        private static void AddPads(DataGridView table, PcbComponent footprint, IWin32Window parentWindow)
+        {
+            foreach (DataGridViewRow row in table.Rows)
+            {
+                if (row.IsNewRow) continue;
+                try
+                {
+                    string name = row.Cells[0].Value?.ToString() ?? "";
+                    string centerStr = row.Cells[1].Value?.ToString() ?? "";
+                    string widthStr = row.Cells[2].Value?.ToString() ?? "";
+                    string heightStr = row.Cells[3].Value?.ToString() ?? "";
+
+                    // Parse center (X, Y)
+                    var centerParts = centerStr.Trim('(', ')').Split(',');
+                    double centerX = double.Parse(centerParts[0], CultureInfo.InvariantCulture);
+                    double centerY = double.Parse(centerParts[1], CultureInfo.InvariantCulture);
+                    double width = double.Parse(widthStr, CultureInfo.InvariantCulture);
+                    double height = double.Parse(heightStr, CultureInfo.InvariantCulture);
+
+                    // Create pad
+                    var pad = new PcbPad(PcbPadTemplate.SmtTop)
+                    {
+                        Designator = name,
+                        Shape = PcbPadShape.Rectangular,
+                        Location = new CoordPoint(Coord.FromMMs(centerX), Coord.FromMMs(centerY)),
+                        Size = new CoordPoint(Coord.FromMMs(width), Coord.FromMMs(height)),
+                    };
+                    pad.HoleSize = 0; // No hole for SMD pads
+                    footprint.Add(pad);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(parentWindow, $"Error parsing pad row: {ex.Message}", "Export Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+            }
+        }
+
+        [SupportedOSPlatform("windows")]
+        private static void AddMountingHoles(DataGridView table, PcbComponent footprint, IWin32Window parentWindow)
+        {
+            foreach (DataGridViewRow row in table.Rows)
+            {
+                if (row.IsNewRow) continue;
+                try
+                {
+                    string name = row.Cells[0].Value?.ToString() ?? "";
+                    string centerStr = row.Cells[1].Value?.ToString() ?? "";
+                    string diameterStr = row.Cells[2].Value?.ToString() ?? "";
+
+                    // Parse center (X, Y)
+                    var centerParts = centerStr.Trim('(', ')').Split(',');
+                    double centerX = double.Parse(centerParts[0], CultureInfo.InvariantCulture);
+                    double centerY = double.Parse(centerParts[1], CultureInfo.InvariantCulture);
+                    double diameter = double.Parse(diameterStr, CultureInfo.InvariantCulture);
+
+                    // Create mounting hole pad
+                    var pad = new PcbPad(PcbPadTemplate.Tht)
+                    {
+                        Designator = name,
+                        Shape = PcbPadShape.Round,
+                        Location = new CoordPoint(Coord.FromMMs(centerX), Coord.FromMMs(centerY)),
+                        Size = new CoordPoint(Coord.FromMMs(diameter), Coord.FromMMs(diameter)),
+                        HoleSize = Coord.FromMMs(diameter), // Hole size equals pad size for mounting holes
+                    };
+                    footprint.Add(pad);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(parentWindow, $"Error parsing mounting hole row: {ex.Message}", "Export Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
                 }
             }
         }
