@@ -398,8 +398,24 @@ namespace Autocad2Altium
                 centerCol.HeaderText = "Center (X, Y)";
                 centerCol.ReadOnly = true;
                 centerCol.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-                centerCol.FillWeight = 25; // 25% of available width
+                centerCol.FillWeight = 20; // 20% of available width
                 _table.Columns.Add(centerCol);
+                
+                var startAngleCol = new DataGridViewTextBoxColumn();
+                startAngleCol.Name = "StartAngle";
+                startAngleCol.HeaderText = "Start Angle";
+                startAngleCol.ReadOnly = true;
+                startAngleCol.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                startAngleCol.FillWeight = 15; // 15% of available width
+                _table.Columns.Add(startAngleCol);
+                
+                var endAngleCol = new DataGridViewTextBoxColumn();
+                endAngleCol.Name = "EndAngle";
+                endAngleCol.HeaderText = "End Angle";
+                endAngleCol.ReadOnly = true;
+                endAngleCol.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                endAngleCol.FillWeight = 15; // 15% of available width
+                _table.Columns.Add(endAngleCol);
 
                 // Add controls to the UserControl
                 Controls.Add(_table);
@@ -415,7 +431,7 @@ namespace Autocad2Altium
             // Add a line row and store ObjectId in the row's Tag
             public void AddLineRow(double startX, double startY, double endX, double endY, Autodesk.AutoCAD.DatabaseServices.ObjectId objectId)
             {
-                int idx = _table.Rows.Add("EC_" + _nameCounter.ToString(), "Line", $"({startX:F3}, {startY:F3})", $"({endX:F3}, {endY:F3})", "");
+                int idx = _table.Rows.Add("EC_" + _nameCounter.ToString(), "Line", $"({startX:F3}, {startY:F3})", $"({endX:F3}, {endY:F3})", "", "", "");
                 _table.Rows[idx].Tag = objectId;
                 _nameCounter++;
             }
@@ -423,7 +439,7 @@ namespace Autocad2Altium
             // Add an arc row and store ObjectId in the row's Tag
             public void AddArcRow(double centerX, double centerY, double startAngle, double endAngle, double radius, Autodesk.AutoCAD.DatabaseServices.ObjectId objectId)
             {
-                int idx = _table.Rows.Add("EC_" + _nameCounter.ToString(), "Arc", "", "", $"({centerX:F3}, {centerY:F3})");
+                int idx = _table.Rows.Add("EC_" + _nameCounter.ToString(), "Arc", "", "", $"({centerX:F3}, {centerY:F3})", $"{startAngle:F2}°", $"{endAngle:F2}°");
                 _table.Rows[idx].Tag = objectId;
                 // Store additional arc data in the row's Tag as a custom object
                 _table.Rows[idx].Tag = new ArcData { ObjectId = objectId, StartAngle = startAngle, EndAngle = endAngle, Radius = radius };

@@ -126,8 +126,9 @@ namespace Autocad2Altium
                     else if (ent is Arc arc)
                     {
                         var center = arc.Center;
-                        double startAngle = arc.StartAngle;
-                        double endAngle = arc.EndAngle;
+                        // Convert angles from radians to degrees
+                        double startAngle = arc.StartAngle * 180.0 / Math.PI;
+                        double endAngle = arc.EndAngle * 180.0 / Math.PI;
                         double radius = arc.Radius;
                         A2ATableManager.AddArcToTable(center.X, center.Y, startAngle, endAngle, radius, selObj.ObjectId);
                     }
