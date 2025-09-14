@@ -15,9 +15,9 @@ namespace Autocad2Altium
     public static class A2AAltiumExporter
     {
         [SupportedOSPlatform("windows")]
-        public static void ExportTableToPcbLib(DataGridView padTable, DataGridView mountingHoleTable, IWin32Window parentWindow)
+        public static void ExportTableToPcbLib(DataGridView padTable, DataGridView mountingHoleTable, DataGridView edgeCutsTable, IWin32Window parentWindow)
         {
-            if (padTable.Rows.Count == 0 && mountingHoleTable.Rows.Count == 0)
+            if (padTable.Rows.Count == 0 && mountingHoleTable.Rows.Count == 0 && edgeCutsTable.Rows.Count == 0)
             {
                 MessageBox.Show(parentWindow, "No data to export.", "Export", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
@@ -47,6 +47,12 @@ namespace Autocad2Altium
                 if (mountingHoleTable.Rows.Count > 0)
                 {
                     AddMountingHoles(mountingHoleTable, footprint, parentWindow);
+                }
+
+                // Add edge cuts from edge cuts table
+                if (edgeCutsTable.Rows.Count > 0)
+                {
+                    AddEdgeCuts(edgeCutsTable, footprint, parentWindow);
                 }
 
                 pcbLib.Add(footprint);
@@ -137,6 +143,72 @@ namespace Autocad2Altium
                 catch (Exception ex)
                 {
                     MessageBox.Show(parentWindow, $"Error parsing mounting hole row: {ex.Message}", "Export Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+            }
+        }
+
+        [SupportedOSPlatform("windows")]
+        private static void AddEdgeCuts(DataGridView table, PcbComponent footprint, IWin32Window parentWindow)
+        {
+            foreach (DataGridViewRow row in table.Rows)
+            {
+                if (row.IsNewRow) continue;
+                try
+                {
+                    string name = row.Cells[0].Value?.ToString() ?? "";
+                    string type = row.Cells[1].Value?.ToString() ?? "";
+                    string point1Str = row.Cells[2].Value?.ToString() ?? "";
+                    string point2Str = row.Cells[3].Value?.ToString() ?? "";
+                    string centerStr = row.Cells[4].Value?.ToString() ?? "";
+
+                    if (type == "Line")
+                    {
+                        // Parse line coordinates
+                        var point1Parts = point1Str.Trim('(', ')').Split(',');
+                        var point2Parts = point2Str.Trim('(', ')').Split(',');
+                        double startX = double.Parse(point1Parts[0], CultureInfo.InvariantCulture);
+                        double startY = double.Parse(point1Parts[1], CultureInfo.InvariantCulture);
+                        double endX = double.Parse(point2Parts[0], CultureInfo.InvariantCulture);
+                        double endY = double.Parse(point2Parts[1], CultureInfo.InvariantCulture);
+
+                        // Create PCB track
+                        var track = new PcbTrack
+                        {
+                            Start = new CoordPoint(Coord.FromMMs(startX), Coord.FromMMs(startY)),
+                            End = new CoordPoint(Coord.FromMMs(endX), Coord.FromMMs(endY)),
+                            Width = Coord.FromMMs(0.1), // Default width for edge cuts
+                            Layer = Layer.Mechanical1
+                        };
+                        footprint.Add(track);
+                    }
+                    else if (type == "Arc")
+                    {
+                        // Parse arc center coordinates
+                        var centerParts = centerStr.Trim('(', ')').Split(',');
+                        double centerX = double.Parse(centerParts[0], CultureInfo.InvariantCulture);
+                        double centerY = double.Parse(centerParts[1], CultureInfo.InvariantCulture);
+
+                        // Get arc data from the row's Tag
+                        if (row.Tag is A2ATableManager.ArcData arcData)
+                        {
+                            // Create PCB arc
+                            var arc = new PcbArc
+                            {
+                                Location = new CoordPoint(Coord.FromMMs(centerX), Coord.FromMMs(centerY)),
+                                Radius = Coord.FromMMs(arcData.Radius),
+                                StartAngle = arcData.StartAngle,
+                                EndAngle = arcData.EndAngle,
+                                Width = Coord.FromMMs(0.1), // Default width for edge cuts
+                                Layer = Layer.Mechanical1
+                            };
+                            footprint.Add(arc);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(parentWindow, $"Error parsing edge cut row: {ex.Message}", "Export Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
             }

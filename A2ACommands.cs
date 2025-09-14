@@ -99,6 +99,42 @@ namespace Autocad2Altium
             }
         }
 
+        [CommandMethod("EdgeCuts", "AddEdgeCuts", CommandFlags.Modal)]
+        [SupportedOSPlatform("windows")]
+        public void AddEdgeCuts()
+        {
+            Document doc = AcadApp.DocumentManager.MdiActiveDocument;
+            Editor ed = doc.Editor;
+            Database db = doc.Database;
+            PromptSelectionOptions opts = new PromptSelectionOptions();
+            opts.MessageForAdding = "Select lines and arcs for edge cuts: ";
+            PromptSelectionResult res = ed.GetSelection(opts);
+            if (res.Status != PromptStatus.OK)
+                return;
+            using (Transaction tr = db.TransactionManager.StartTransaction())
+            {
+                foreach (SelectedObject selObj in res.Value)
+                {
+                    if (selObj == null) continue;
+                    Entity? ent = tr.GetObject(selObj.ObjectId, OpenMode.ForRead) as Entity;
+                    if (ent is Line line)
+                    {
+                        var startPoint = line.StartPoint;
+                        var endPoint = line.EndPoint;
+                        A2ATableManager.AddLineToTable(startPoint.X, startPoint.Y, endPoint.X, endPoint.Y, selObj.ObjectId);
+                    }
+                    else if (ent is Arc arc)
+                    {
+                        var center = arc.Center;
+                        double startAngle = arc.StartAngle;
+                        double endAngle = arc.EndAngle;
+                        double radius = arc.Radius;
+                        A2ATableManager.AddArcToTable(center.X, center.Y, startAngle, endAngle, radius, selObj.ObjectId);
+                    }
+                }
+            }
+        }
+
         [CommandMethod("A2A", "ShowAltiumManager", CommandFlags.Modal)]
         [SupportedOSPlatform("windows")]
         public void ShowA2A()

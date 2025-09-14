@@ -30,6 +30,7 @@ namespace Autocad2Altium
             private TabControl _tabControl;
             public PadsTableControl _padsControl;
             public MountingHolesTableControl _mountingHolesControl;
+            public EdgeCutsTableControl _edgeCutsControl;
 
             public MainControl()
             {
@@ -76,6 +77,13 @@ namespace Autocad2Altium
                 mountingHolesTab.Controls.Add(_mountingHolesControl);
                 _tabControl.TabPages.Add(mountingHolesTab);
 
+                // Create Edge Cuts tab
+                _edgeCutsControl = new EdgeCutsTableControl();
+                _edgeCutsControl.Dock = DockStyle.Fill;
+                var edgeCutsTab = new TabPage("Edge Cuts");
+                edgeCutsTab.Controls.Add(_edgeCutsControl);
+                _tabControl.TabPages.Add(edgeCutsTab);
+
                 // Add controls to the UserControl
                 Controls.Add(_tabControl);
                 Controls.Add(buttonPanel);
@@ -86,12 +94,13 @@ namespace Autocad2Altium
                 // Clear all tables - functionality to be implemented later
                 _padsControl.ClearRows();
                 _mountingHolesControl.ClearRows();
+                _edgeCutsControl.ClearRows();
             }
 
             private void ExportButton_Click(object? sender, System.EventArgs e)
             {
 
-                A2AAltiumExporter.ExportTableToPcbLib(_padsControl.GetTable(), _mountingHolesControl.GetTable(), this);
+                A2AAltiumExporter.ExportTableToPcbLib(_padsControl.GetTable(), _mountingHolesControl.GetTable(), _edgeCutsControl.GetTable(), this);
             }
         }
 
@@ -325,6 +334,158 @@ namespace Autocad2Altium
             }
         }
 
+        [SupportedOSPlatform("windows")]
+        private class EdgeCutsTableControl : UserControl
+        {
+            private DataGridView _table;
+            private int _nameCounter = 1;
+            private Autodesk.AutoCAD.DatabaseServices.ObjectId? _lastHighlighted = null;
+            private short? _lastOriginalColor = null;
+
+            public EdgeCutsTableControl()
+            {
+                // Set the control to fill its parent
+                this.Dock = DockStyle.Fill;
+                
+                // Create table
+                _table = new DataGridView
+                {
+                    Dock = DockStyle.Fill,
+                    ReadOnly = false, // Allow editing of Name column
+                    AllowUserToAddRows = false,
+                    AllowUserToDeleteRows = false,
+                    AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                    ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize,
+                    RowHeadersVisible = false,
+                    SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                    Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right
+                };
+                
+                var nameCol = new DataGridViewTextBoxColumn();
+                nameCol.Name = "Name";
+                nameCol.HeaderText = "Name";
+                nameCol.ReadOnly = false;
+                nameCol.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                nameCol.FillWeight = 15; // 15% of available width
+                _table.Columns.Add(nameCol);
+                
+                var typeCol = new DataGridViewTextBoxColumn();
+                typeCol.Name = "Type";
+                typeCol.HeaderText = "Type";
+                typeCol.ReadOnly = true;
+                typeCol.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                typeCol.FillWeight = 10; // 10% of available width
+                _table.Columns.Add(typeCol);
+                
+                var point1Col = new DataGridViewTextBoxColumn();
+                point1Col.Name = "Point1";
+                point1Col.HeaderText = "Point 1 (X, Y)";
+                point1Col.ReadOnly = true;
+                point1Col.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                point1Col.FillWeight = 25; // 25% of available width
+                _table.Columns.Add(point1Col);
+                
+                var point2Col = new DataGridViewTextBoxColumn();
+                point2Col.Name = "Point2";
+                point2Col.HeaderText = "Point 2 (X, Y)";
+                point2Col.ReadOnly = true;
+                point2Col.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                point2Col.FillWeight = 25; // 25% of available width
+                _table.Columns.Add(point2Col);
+                
+                var centerCol = new DataGridViewTextBoxColumn();
+                centerCol.Name = "Center";
+                centerCol.HeaderText = "Center (X, Y)";
+                centerCol.ReadOnly = true;
+                centerCol.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                centerCol.FillWeight = 25; // 25% of available width
+                _table.Columns.Add(centerCol);
+
+                // Add controls to the UserControl
+                Controls.Add(_table);
+
+                _table.CellClick += _table_CellClick;
+            }
+
+            public DataGridView GetTable()
+            {
+                return _table;
+            }
+
+            // Add a line row and store ObjectId in the row's Tag
+            public void AddLineRow(double startX, double startY, double endX, double endY, Autodesk.AutoCAD.DatabaseServices.ObjectId objectId)
+            {
+                int idx = _table.Rows.Add("EC_" + _nameCounter.ToString(), "Line", $"({startX:F3}, {startY:F3})", $"({endX:F3}, {endY:F3})", "");
+                _table.Rows[idx].Tag = objectId;
+                _nameCounter++;
+            }
+
+            // Add an arc row and store ObjectId in the row's Tag
+            public void AddArcRow(double centerX, double centerY, double startAngle, double endAngle, double radius, Autodesk.AutoCAD.DatabaseServices.ObjectId objectId)
+            {
+                int idx = _table.Rows.Add("EC_" + _nameCounter.ToString(), "Arc", "", "", $"({centerX:F3}, {centerY:F3})");
+                _table.Rows[idx].Tag = objectId;
+                // Store additional arc data in the row's Tag as a custom object
+                _table.Rows[idx].Tag = new ArcData { ObjectId = objectId, StartAngle = startAngle, EndAngle = endAngle, Radius = radius };
+                _nameCounter++;
+            }
+
+            public void ClearRows()
+            {
+                _table.Rows.Clear();
+                _nameCounter = 1;
+                _lastHighlighted = null;
+                _lastOriginalColor = null;
+            }
+
+            // Highlight the edge cut in AutoCAD when a row is selected
+            private void _table_CellClick(object? sender, DataGridViewCellEventArgs e)
+            {
+                if (e.RowIndex < 0) // Exclude header clicks
+                {
+                    RemoveHighlight();
+                    return;
+                }
+
+                var row = _table.Rows[e.RowIndex];
+                if (row.Tag is Autodesk.AutoCAD.DatabaseServices.ObjectId objectId)
+                {
+                    HighlightEdgeCut(objectId);
+                }
+                else if (row.Tag is ArcData arcData)
+                {
+                    HighlightEdgeCut(arcData.ObjectId);
+                }
+            }
+
+            private void HighlightEdgeCut(Autodesk.AutoCAD.DatabaseServices.ObjectId objectId)
+            {
+                // Remove highlight from previous
+                RemoveHighlight();
+                // Use PadsHighlighter to highlight and store original color
+                _lastOriginalColor = Autocad2Altium.A2AHighlighter.Highlight(objectId);
+                _lastHighlighted = objectId;
+            }
+
+            private void RemoveHighlight()
+            {
+                if (_lastHighlighted is null) return;
+                Autocad2Altium.A2AHighlighter.RemoveHighlight(_lastHighlighted, _lastOriginalColor);
+                _lastHighlighted = null;
+                _lastOriginalColor = null;
+            }
+
+        }
+
+        // Helper class to store arc data
+        public class ArcData
+        {
+            public Autodesk.AutoCAD.DatabaseServices.ObjectId ObjectId { get; set; }
+            public double StartAngle { get; set; }
+            public double EndAngle { get; set; }
+            public double Radius { get; set; }
+        }
+
         private static MainControl GetUserControl()
         {
             return _userControl;
@@ -345,11 +506,26 @@ namespace Autocad2Altium
         }
 
         [SupportedOSPlatform("windows")]
+        public static void AddLineToTable(double startX, double startY, double endX, double endY, Autodesk.AutoCAD.DatabaseServices.ObjectId objectId)
+        {
+            var ctrl = GetUserControl();
+            ctrl?._edgeCutsControl.AddLineRow(startX, startY, endX, endY, objectId);
+        }
+
+        [SupportedOSPlatform("windows")]
+        public static void AddArcToTable(double centerX, double centerY, double startAngle, double endAngle, double radius, Autodesk.AutoCAD.DatabaseServices.ObjectId objectId)
+        {
+            var ctrl = GetUserControl();
+            ctrl?._edgeCutsControl.AddArcRow(centerX, centerY, startAngle, endAngle, radius, objectId);
+        }
+
+        [SupportedOSPlatform("windows")]
         public static void ClearTable()
         {
             var ctrl = GetUserControl();
             ctrl?._padsControl.ClearRows();
             ctrl?._mountingHolesControl.ClearRows();
+            ctrl?._edgeCutsControl.ClearRows();
         }
     }
 }
