@@ -159,8 +159,16 @@ namespace Autocad2Altium
                 heightCol.HeaderText = "Height";
                 heightCol.ReadOnly = true;
                 heightCol.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-                heightCol.FillWeight = 20; // 20% of available width
+                heightCol.FillWeight = 15; // 15% of available width
                 _table.Columns.Add(heightCol);
+                
+                var layerCol = new DataGridViewTextBoxColumn();
+                layerCol.Name = "Layer";
+                layerCol.HeaderText = "Layer";
+                layerCol.ReadOnly = true;
+                layerCol.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+                layerCol.FillWeight = 15; // 15% of available width
+                _table.Columns.Add(layerCol);
 
                 // Add controls to the UserControl
                 Controls.Add(_table);
@@ -174,10 +182,10 @@ namespace Autocad2Altium
             }
 
             // Add a rectangle row and store ObjectId in the row's Tag
-            public void AddRectangleRow(double centerX, double centerY, double width, double height, Autodesk.AutoCAD.DatabaseServices.ObjectId objectId)
+            public void AddRectangleRow(double centerX, double centerY, double width, double height, Autodesk.AutoCAD.DatabaseServices.ObjectId objectId, OriginalCircuit.AltiumSharp.Records.PcbPadTemplate padTemplate, string layerName)
             {
-                int idx = _table.Rows.Add(_nameCounter.ToString(), $"({centerX:F3}, {centerY:F3})", width.ToString("F3"), height.ToString("F3"));
-                _table.Rows[idx].Tag = objectId;
+                int idx = _table.Rows.Add(_nameCounter.ToString(), $"({centerX:F3}, {centerY:F3})", width.ToString("F3"), height.ToString("F3"), layerName);
+                _table.Rows[idx].Tag = new PadData { ObjectId = objectId, PadTemplate = padTemplate, LayerName = layerName };
                 _nameCounter++;
             }
 
@@ -199,7 +207,11 @@ namespace Autocad2Altium
                 }
 
                 var row = _table.Rows[e.RowIndex];
-                if (row.Tag is Autodesk.AutoCAD.DatabaseServices.ObjectId objectId)
+                if (row.Tag is PadData padData)
+                {
+                    HighlightRectangle(padData.ObjectId);
+                }
+                else if (row.Tag is Autodesk.AutoCAD.DatabaseServices.ObjectId objectId)
                 {
                     HighlightRectangle(objectId);
                 }
@@ -502,16 +514,24 @@ namespace Autocad2Altium
             public double Radius { get; set; }
         }
 
+        // Helper class to store pad data
+        public class PadData
+        {
+            public Autodesk.AutoCAD.DatabaseServices.ObjectId ObjectId { get; set; }
+            public OriginalCircuit.AltiumSharp.Records.PcbPadTemplate PadTemplate { get; set; }
+            public string LayerName { get; set; }
+        }
+
         private static MainControl GetUserControl()
         {
             return _userControl;
         }
 
         [SupportedOSPlatform("windows")]
-        public static void AddRectangleToTable(double centerX, double centerY, double width, double height, Autodesk.AutoCAD.DatabaseServices.ObjectId objectId)
+        public static void AddRectangleToTable(double centerX, double centerY, double width, double height, Autodesk.AutoCAD.DatabaseServices.ObjectId objectId, OriginalCircuit.AltiumSharp.Records.PcbPadTemplate padTemplate, string layerName)
         {
             var ctrl = GetUserControl();
-            ctrl?._padsControl.AddRectangleRow(centerX, centerY, width, height, objectId);
+            ctrl?._padsControl.AddRectangleRow(centerX, centerY, width, height, objectId, padTemplate, layerName);
         }
 
         [SupportedOSPlatform("windows")]

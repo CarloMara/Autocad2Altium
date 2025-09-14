@@ -92,15 +92,34 @@ namespace Autocad2Altium
                     double width = double.Parse(widthStr, CultureInfo.InvariantCulture);
                     double height = double.Parse(heightStr, CultureInfo.InvariantCulture);
 
-                    // Create pad
-                    var pad = new PcbPad(PcbPadTemplate.SmtTop)
+                    // Get pad template from row data
+                    PcbPadTemplate padTemplate = PcbPadTemplate.SmtTop; // Default
+                    if (row.Tag is A2ATableManager.PadData padData)
+                    {
+                        padTemplate = padData.PadTemplate;
+                    }
+
+                    // Create pad with correct template
+                    var pad = new PcbPad(padTemplate)
                     {
                         Designator = name,
                         Shape = PcbPadShape.Rectangular,
                         Location = new CoordPoint(Coord.FromMMs(centerX), Coord.FromMMs(centerY)),
                         Size = new CoordPoint(Coord.FromMMs(width), Coord.FromMMs(height)),
                     };
-                    pad.HoleSize = 0; // No hole for SMD pads
+                    
+                    // Set hole size based on template
+                    if (padTemplate == PcbPadTemplate.Tht)
+                    {
+                        // For through-hole pads, set hole size to minimum of width/height
+                        pad.HoleSize = Coord.FromMMs(Math.Min(width, height));
+                    }
+                    else
+                    {
+                        // For SMD pads, no hole
+                        pad.HoleSize = 0;
+                    }
+                    
                     footprint.Add(pad);
                 }
                 catch (Exception ex)

@@ -7,6 +7,7 @@ using AcadApp = Autodesk.AutoCAD.ApplicationServices.Application;
 using Autodesk.AutoCAD.Windows;
 using System.Runtime.Versioning;
 using System.Windows.Forms;
+using OriginalCircuit.AltiumSharp.Records;
 
 
 [assembly: CommandClass(typeof(Autocad2Altium.A2ACommands))]
@@ -25,6 +26,44 @@ namespace Autocad2Altium
             Document doc = AcadApp.DocumentManager.MdiActiveDocument;
             Editor ed = doc.Editor;
             Database db = doc.Database;
+            
+            // Prompt for layer selection
+            PromptStringOptions layerOptions = new PromptStringOptions("\nSelect pad layer [Top/Bottom/Multi] <T>: ");
+            layerOptions.AllowSpaces = false;
+            layerOptions.DefaultValue = "T";
+            PromptResult layerResult = ed.GetString(layerOptions);
+            if (layerResult.Status != PromptStatus.OK)
+                return;
+                
+            string layerChoice = layerResult.StringResult.ToUpper();
+            PcbPadTemplate padTemplate;
+            string layerName;
+            
+            switch (layerChoice)
+            {
+                case "T":
+                case "TOP":
+                    padTemplate = PcbPadTemplate.SmtTop;
+                    layerName = "Top";
+                    break;
+                case "B":
+                case "BOTTOM":
+                    padTemplate = PcbPadTemplate.SmtBottom;
+                    layerName = "Bottom";
+                    break;
+                case "M":
+                case "MULTI":
+                case "MULTILAYER":
+                    padTemplate = PcbPadTemplate.Tht;
+                    layerName = "Multi";
+                    break;
+                default:
+                    ed.WriteMessage("\nInvalid choice. Using Top layer.");
+                    padTemplate = PcbPadTemplate.SmtTop;
+                    layerName = "Top";
+                    break;
+            }
+            
             PromptSelectionOptions opts = new PromptSelectionOptions();
             opts.MessageForAdding = "Select rectangles (closed polylines with 4 vertices): ";
             PromptSelectionResult res = ed.GetSelection(opts);
@@ -63,7 +102,7 @@ namespace Autocad2Altium
                                 (min.Z + max.Z) / 2);
                             double width = Math.Abs(max.X - min.X);
                             double height = Math.Abs(max.Y - min.Y);
-                            A2ATableManager.AddRectangleToTable(center.X, center.Y, width, height, selObj.ObjectId);
+                            A2ATableManager.AddRectangleToTable(center.X, center.Y, width, height, selObj.ObjectId, padTemplate, layerName);
                         }
                     }
                 }
